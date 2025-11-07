@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vías Medulares - Control del Movimiento</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #2c3e50;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1rem;
+            opacity: 0.95;
+        }
+
+        .instructions {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px 20px;
+            margin: 20px 30px;
+        }
+
+        .instructions p {
+            margin: 5px 0;
+            font-size: 0.9rem;
+            color: #856404;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 45px 12px 20px;
+            border: 2px solid #dee2e6;
+            border-radius: 25px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #e74c3c;
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1rem;
+            display: none;
+            transition: all 0.3s;
+        }
+
+        .clear-btn.visible {
+            display: block;
+        }
+
+        .clear-btn:hover {
+            background: #c0392b;
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #dee2e6;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .filter-btn.active {
+            color: white;
+        }
+
+        .filter-btn.descendente { border-color: #e74c3c; }
+        .filter-btn.descendente.active { background: #e74c3c; border-color: #e74c3c; }
+        
+        .filter-btn.ascendente { border-color: #3498db; }
+        .filter-btn.ascendente.active { background: #3498db; border-color: #3498db; }
+        
+        .filter-btn.intersegmentaria { border-color: #95a5a6; }
+        .filter-btn.intersegmentaria.active { background: #95a5a6; border-color: #95a5a6; }
+
+        .reset-btn {
+            padding: 10px 20px;
+            border: 2px solid #e74c3c;
+            background: white;
+            color: #e74c3c;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: none;
+        }
+
+        .reset-btn.visible {
+            display: block;
+        }
+
+        .reset-btn:hover {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 450px;
+            gap: 0;
+            min-height: 700px;
+        }
+
+        .svg-container {
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #fafbfc;
+        }
+
+        .svg-wrapper {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        svg {
+            width: 100%;
+            height: auto;
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.1));
+        }
+
+        .tracto {
+            cursor: pointer;
+            transition: all 0.3s;
+            stroke-width: 2;
+        }
+
+        .tracto:hover, .tracto:focus {
+            filter: brightness(1.2) drop-shadow(0 0 10px currentColor);
+            stroke-width: 3;
+            outline: none;
+        }
+
+        .tracto.selected {
+            filter: brightness(1.3) drop-shadow(0 0 15px currentColor);
+            stroke-width: 4;
+        }
+
+        .tracto.highlighted {
+            animation: pulse 1.5s infinite;
+            stroke-width: 3;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .tracto.hidden {
+            opacity: 0.1;
+            pointer-events: none;
+        }
+
+        .orientation {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            font-weight: 600;
+        }
+
+        .info-panel {
+            background: white;
+            border-left: 2px solid #e9ecef;
+            padding: 30px;
+            overflow-y: auto;
+            max-height: 800px;
+        }
+
+        .info-panel.empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #95a5a6;
+            gap: 15px;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+        }
+
+        .info-content {
+            display: none;
+        }
+
+        .info-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .info-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 20px;
+        }
+
+        .info-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .info-type {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .tipo-descendente { background: #fee; color: #e74c3c; }
+        .tipo-ascendente { background: #e3f2fd; color: #3498db; }
+        .tipo-intersegmentaria { background: #eceff1; color: #95a5a6; }
+
+        .close-btn {
+            background: #ecf0f1;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #7f8c8d;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            background: #bdc3c7;
+            transform: rotate(90deg);
+        }
+
+        .info-function {
+            font-size: 1.05rem;
+            line-height: 1.7;
+            color: #34495e;
+            padding: 20px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            border-radius: 8px;
+        }
+
+        .legend {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .legend h3 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .legend-items {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.95rem;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        footer {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-top: 2px solid #e9ecef;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        @media (max-width: 1100px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            .info-panel {
+                border-left: none;
+                border-top: 2px solid #e9ecef;
+                max-height: 500px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            header h1 { font-size: 1.5rem; }
+            .instructions { margin: 15px; padding: 12px 15px; }
+            .controls { padding: 15px; }
+            .svg-container { padding: 20px; }
+            .info-panel { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧠 Vías Medulares Relacionadas con el Control del Movimiento</h1>
+            <p>Explora la sección transversal de la médula espinal</p>
+        </header>
+
+        <div class="instructions">
+            <p><strong>💡 Cómo usar:</strong> Haz clic en cualquier área coloreada • Busca por nombre • Filtra por tipo • Navega con Tab + Enter</p>
+        </div>
+
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="🔍 Buscar estructura..." aria-label="Buscar estructura">
+                <button class="clear-btn" id="clearBtn">×</button>
+            </div>
+            <div class="filters">
+                <button class="filter-btn descendente" data-type="Descendente">🔴 Descendentes</button>
+                <button class="filter-btn ascendente" data-type="Ascendente">🔵 Ascendentes</button>
+                <button class="filter-btn intersegmentaria" data-type="Intersegmentaria">⚪ Intersegmentarias</button>
+            </div>
+            <button class="reset-btn" id="resetBtn">🔄 Resetear</button>
+        </div>
+
+        <div class="main-content">
+            <div class="svg-container">
+                <div class="svg-wrapper">
+                    <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="500" height="500" fill="#ffffff"/>
+                        <ellipse cx="250" cy="250" rx="220" ry="220" fill="#e8e8e8" stroke="#999" stroke-width="2"/>
+                        
+                        <!-- Sustancia gris -->
+                        <ellipse cx="320" cy="220" rx="35" ry="45" fill="#b8b8b8" stroke="#888" stroke-width="1.5"/>
+                        <ellipse cx="180" cy="220" rx="35" ry="45" fill="#b8b8b8" stroke="#888" stroke-width="1.5"/>
+                        <ellipse cx="310" cy="290" rx="42" ry="38" fill="#b8b8b8" stroke="#888" stroke-width="1.5"/>
+                        <ellipse cx="190" cy="290" rx="42" ry="38" fill="#b8b8b8" stroke="#888" stroke-width="1.5"/>
+                        <rect x="235" y="230" width="30" height="50" fill="#b8b8b8" stroke="#888" stroke-width="1.5"/>
+                        
+                        <!-- Tractos Ascendentes (Azul) - Posterior -->
+                        <path id="t1" class="tracto" data-id="fasciculo_gracil"
+                              d="M 237,50 L 247,50 L 252,80 L 257,110 L 252,140 L 247,150 L 237,150 L 232,140 L 227,110 L 232,80 Z"
+                              fill="#5dade2" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t2" class="tracto" data-id="fasciculo_cuneiforme"
+                              d="M 257,50 L 277,50 L 282,80 L 284,110 L 280,140 L 272,150 L 257,150 L 257,110 Z"
+                              fill="#3498db" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t3" class="tracto" data-id="fasciculo_cuneiforme"
+                              d="M 223,50 L 243,50 L 243,110 L 243,150 L 228,150 L 220,140 L 216,110 L 218,80 Z"
+                              fill="#3498db" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t4" class="tracto" data-id="interfascicular"
+                              d="M 285,55 L 300,55 L 305,80 L 305,110 L 300,130 L 285,130 L 280,110 L 280,80 Z"
+                              fill="#85c1e9" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t5" class="tracto" data-id="espinocerebeloso_posterior"
+                              d="M 350,150 L 385,165 L 390,185 L 385,210 L 370,220 L 350,210 L 345,180 Z"
+                              fill="#3498db" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t6" class="tracto" data-id="espinocerebeloso_anterior"
+                              d="M 330,140 L 355,145 L 365,160 L 365,185 L 355,200 L 335,195 L 325,170 Z"
+                              fill="#5dade2" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t7" class="tracto" data-id="tracto_posterolateral"
+                              d="M 360,180 L 380,190 L 385,210 L 385,230 L 380,245 L 365,250 L 355,240 L 355,200 Z"
+                              fill="#aed6f1" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t8" class="tracto" data-id="espinotalamico"
+                              d="M 345,285 L 365,290 L 370,310 L 368,335 L 355,350 L 335,345 L 330,320 L 335,295 Z"
+                              fill="#5499c7" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t9" class="tracto" data-id="espinoolivar"
+                              d="M 330,295 L 345,298 L 350,315 L 348,335 L 335,345 L 320,340 L 318,320 Z"
+                              fill="#85c1e9" stroke="#2980b9" tabindex="0"/>
+                        
+                        <!-- Tractos Descendentes (Rojo) - Lateral y Anterior -->
+                        <path id="t10" class="tracto" data-id="corticoespinal_lateral"
+                              d="M 345,210 L 370,220 L 375,240 L 375,265 L 365,285 L 345,290 L 330,280 L 330,235 Z"
+                              fill="#e74c3c" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t11" class="tracto" data-id="rubroespinal"
+                              d="M 325,200 L 345,205 L 350,225 L 350,250 L 340,270 L 325,265 L 318,240 Z"
+                              fill="#ec7063" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t12" class="tracto" data-id="reticuloespinal_lateral"
+                              d="M 310,285 L 330,290 L 332,310 L 330,335 L 315,345 L 300,338 L 298,310 Z"
+                              fill="#f1948a" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t13" class="tracto" data-id="vestibuloespinal"
+                              d="M 355,350 L 335,360 L 325,380 L 325,405 L 335,420 L 355,425 L 365,410 L 365,375 Z"
+                              fill="#f5b7b1" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t14" class="tracto" data-id="reticuloespinal_medial"
+                              d="M 300,360 L 280,365 L 272,385 L 272,415 L 280,430 L 300,432 L 310,415 L 310,385 Z"
+                              fill="#fadbd8" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t15" class="tracto" data-id="flm"
+                              d="M 268,375 L 255,378 L 250,395 L 250,420 L 255,435 L 268,437 L 275,420 L 275,395 Z"
+                              fill="#e8948c" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t16" class="tracto" data-id="tectoespinal"
+                              d="M 240,400 L 260,400 L 262,420 L 260,445 L 250,455 L 240,445 L 238,420 Z"
+                              fill="#f2a99c" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t17" class="tracto" data-id="corticoespinal_anterior"
+                              d="M 230,440 L 270,440 L 275,455 L 270,470 L 250,475 L 230,470 L 225,455 Z"
+                              fill="#e67e73" stroke="#c0392b" tabindex="0"/>
+                        
+                        <!-- Lado izquierdo (espejos) -->
+                        <path id="t18" class="tracto" data-id="espinocerebeloso_posterior"
+                              d="M 150,150 L 115,165 L 110,185 L 115,210 L 130,220 L 150,210 L 155,180 Z"
+                              fill="#3498db" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t19" class="tracto" data-id="espinocerebeloso_anterior"
+                              d="M 170,140 L 145,145 L 135,160 L 135,185 L 145,200 L 165,195 L 175,170 Z"
+                              fill="#5dade2" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t20" class="tracto" data-id="tracto_posterolateral"
+                              d="M 140,180 L 120,190 L 115,210 L 115,230 L 120,245 L 135,250 L 145,240 L 145,200 Z"
+                              fill="#aed6f1" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t21" class="tracto" data-id="corticoespinal_lateral"
+                              d="M 155,210 L 130,220 L 125,240 L 125,265 L 135,285 L 155,290 L 170,280 L 170,235 Z"
+                              fill="#e74c3c" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t22" class="tracto" data-id="rubroespinal"
+                              d="M 175,200 L 155,205 L 150,225 L 150,250 L 160,270 L 175,265 L 182,240 Z"
+                              fill="#ec7063" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t23" class="tracto" data-id="espinotalamico"
+                              d="M 155,285 L 135,290 L 130,310 L 132,335 L 145,350 L 165,345 L 170,320 L 165,295 Z"
+                              fill="#5499c7" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t24" class="tracto" data-id="espinoolivar"
+                              d="M 170,295 L 155,298 L 150,315 L 152,335 L 165,345 L 180,340 L 182,320 Z"
+                              fill="#85c1e9" stroke="#2980b9" tabindex="0"/>
+                        
+                        <path id="t25" class="tracto" data-id="reticuloespinal_lateral"
+                              d="M 190,285 L 170,290 L 168,310 L 170,335 L 185,345 L 200,338 L 202,310 Z"
+                              fill="#f1948a" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t26" class="tracto" data-id="vestibuloespinal"
+                              d="M 145,350 L 165,360 L 175,380 L 175,405 L 165,420 L 145,425 L 135,410 L 135,375 Z"
+                              fill="#f5b7b1" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t27" class="tracto" data-id="reticuloespinal_medial"
+                              d="M 200,360 L 220,365 L 228,385 L 228,415 L 220,430 L 200,432 L 190,415 L 190,385 Z"
+                              fill="#fadbd8" stroke="#c0392b" tabindex="0"/>
+                        
+                        <path id="t28" class="tracto" data-id="flm"
+                              d="M 232,375 L 245,378 L 250,395 L 250,420 L 245,435 L 232,437 L 225,420 L 225,395 Z"
+                              fill="#e8948c" stroke="#c0392b" tabindex="0"/>
+                        
+                        <!-- Tractos Intersegmentarios (Gris) -->
+                        <path id="t29" class="tracto" data-id="fasciculo_propius_lateral"
+                              d="M 310,185 L 330,190 L 335,210 L 335,250 L 330,275 L 310,280 L 300,260 L 300,210 Z"
+                              fill="#95a5a6" stroke="#7f8c8d" tabindex="0"/>
+                        
+                        <path id="t30" class="tracto" data-id="fasciculo_propius_lateral"
+                              d="M 190,185 L 170,190 L 165,210 L 165,250 L 170,275 L 190,280 L 200,260 L 200,210 Z"
+                              fill="#95a5a6" stroke="#7f8c8d" tabindex="0"/>
+                        
+                        <path id="t31" class="tracto" data-id="fasciculo_propius_anterior"
+                              d="M 210,360 L 230,365 L 238,390 L 238,425 L 230,440 L 210,442 L 200,425 L 200,390 Z"
+                              fill="#95a5a6" stroke="#7f8c8d" tabindex="0"/>
+                        
+                        <path id="t32" class="tracto" data-id="fasciculo_propius_anterior"
+                              d="M 290,360 L 270,365 L 262,390 L 262,425 L 270,440 L 290,442 L 300,425 L 300,390 Z"
+                              fill="#95a5a6" stroke="#7f8c8d" tabindex="0"/>
+                        
+                        <path id="t33" class="tracto" data-id="septomarginal"
+                              d="M 230,160 L 245,162 L 250,180 L 250,210 L 245,225 L 230,225 L 225,210 L 225,180 Z"
+                              fill="#d5dbdb" stroke="#7f8c8d" tabindex="0"/>
+                    </svg>
+                </div>
+                
+                <div class="orientation">
+                    <p>⬆️ <strong>POSTERIOR (Dorsal)</strong> • ⬅️ Izquierda | Derecha ➡️ • ⬇️ <strong>ANTERIOR (Ventral)</strong></p>
+                </div>
+
+                <div class="legend">
+                    <h3>📊 Leyenda</h3>
+                    <div class="legend-items">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #e74c3c;"></div>
+                            <span><strong>Rojo:</strong> Descendentes (control motor)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #3498db;"></div>
+                            <span><strong>Azul:</strong> Ascendentes (información sensorial)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #95a5a6;"></div>
+                            <span><strong>Gris:</strong> Intersegmentarias (coordinación local)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-panel empty" id="infoPanel">
+                <div class="empty-icon">👆</div>
+                <div>
+                    <h3>Selecciona una estructura</h3>
+                    <p>Haz clic en cualquier área coloreada<br>para ver su nombre y función</p>
+                </div>
+                <div class="info-content" id="infoContent">
+                    <div class="info-header">
+                        <div>
+                            <div class="info-title" id="infoTitle"></div>
+                            <div class="info-type" id="infoType"></div>
+                        </div>
+                        <button class="close-btn" id="closeBtn">×</button>
+                    </div>
+                    <div class="info-function" id="infoFunction"></div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>📚 Recurso educativo para diplomado universitario. No sustituye evaluación clínica.</p>
+        </footer>
+    </div>
+
+    <script>
+        // Datos
+        const estructuras = {
+            "corticoespinal_lateral": {"nombre": "Tracto corticoespinal lateral", "tipo": "Descendente", "funcion": "🧠 Vía voluntaria principal para movimientos finos y precisos de extremidades distales."},
+            "corticoespinal_anterior": {"nombre": "Tracto corticoespinal anterior", "tipo": "Descendente", "funcion": "⚖️ Control postural y movimientos del tronco; coordinación bilateral."},
+            "rubroespinal": {"nombre": "Tracto rubroespinal", "tipo": "Descendente", "funcion": "🔄 Facilita flexores e inhibe extensores; apoyo al sistema piramidal."},
+            "vestibuloespinal": {"nombre": "Tracto vestibuloespinal", "tipo": "Descendente", "funcion": "⚖️ Mantenimiento del tono extensor y equilibrio postural reflejo."},
+            "reticuloespinal_lateral": {"nombre": "Tracto reticuloespinal lateral", "tipo": "Descendente", "funcion": "🔄 Modula tono y reflejos posturales; participa en locomoción automática."},
+            "reticuloespinal_medial": {"nombre": "Tracto reticuloespinal medial", "tipo": "Descendente", "funcion": "⚖️ Ajustes posturales anticipatorios y control del tono axial."},
+            "tectoespinal": {"nombre": "Tracto tectoespinal", "tipo": "Descendente", "funcion": "⚡ Movimientos reflejos de cabeza y cuello ante estímulos visuales/auditivos."},
+            "flm": {"nombre": "Fascículo longitudinal medial", "tipo": "Descendente", "funcion": "🔄 Coordina movimientos oculocefálicos y vestibulares (mirada y estabilidad de cabeza)."},
+            "espinocerebeloso_posterior": {"nombre": "Tracto espinocerebeloso posterior", "tipo": "Ascendente", "funcion": "🔄 Propiocepción inconsciente de tronco y extremidades para coordinación fina."},
+            "espinocerebeloso_anterior": {"nombre": "Tracto espinocerebeloso anterior", "tipo": "Ascendente", "funcion": "🔄 Copia eferente y propiocepción para ajustes globales de la marcha."},
+            "espinoolivar": {"nombre": "Tracto espinoolivar", "tipo": "Ascendente", "funcion": "🔄 Lleva información propioceptiva a oliva inferior; aprendizaje y modulación motora."},
+            "espinotalamico": {"nombre": "Tracto espinotalámico", "tipo": "Ascendente", "funcion": "⚡ Dolor y temperatura; modula reflejos y ajustes posturales ante nocicepción."},
+            "fasciculo_propius_anterior": {"nombre": "Fascículo propio anterior", "tipo": "Intersegmentaria", "funcion": "🔄 Conecta segmentos vecinos; coordina respuestas reflejas multisegmentarias."},
+            "fasciculo_propius_lateral": {"nombre": "Fascículo propio lateral", "tipo": "Intersegmentaria", "funcion": "🔄 Integra patrones de locomoción y sinergias de tronco/extremidades."},
+            "septomarginal": {"nombre": "Fascículo septomarginal", "tipo": "Intersegmentaria", "funcion": "🔄 Interconexión intramedular para coordinación postural y locomotora."},
+            "fasciculo_gracil": {"nombre": "Fascículo grácil (columna dorsal)", "tipo": "Ascendente", "funcion": "🧠 Propiocepción fina y tacto discriminativo de MI; base para control preciso."},
+            "fasciculo_cuneiforme": {"nombre": "Fascículo cuneiforme (columna dorsal)", "tipo": "Ascendente", "funcion": "🧠 Propiocepción fina y tacto discriminativo de MS; guía ajustes de precisión."},
+            "interfascicular": {"nombre": "Fascículo interfascicular", "tipo": "Ascendente", "funcion": "🔄 Vía intradorsal asociada a columnas posteriores; soporte a integración somatosensorial."},
+            "tracto_posterolateral": {"nombre": "Tracto posterolateral (de Lissauer)", "tipo": "Ascendente", "funcion": "⚡ Entrada segmentaria de dolor/temperatura; modulación refleja en cuerno posterior."}
+        };
+
+        // Referencias DOM
+        const tractos = document.querySelectorAll('.tracto');
+        const infoPanel = document.getElementById('infoPanel');
+        const infoContent = document.getElementById('infoContent');
+        const infoTitle = document.getElementById('infoTitle');
+        const infoType = document.getElementById('infoType');
+        const infoFunction = document.getElementById('infoFunction');
+        const closeBtn = document.getElementById('closeBtn');
+        const searchInput = document.getElementById('searchInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let activeFilter = null;
+        let selectedTracto = null;
+
+        // Función mostrar info
+        function mostrarInfo(id) {
+            const estructura = estructuras[id];
+            if (!estructura) return;
+
+            infoTitle.textContent = estructura.nombre;
+            infoType.textContent = estructura.tipo;
+            infoType.className = 'info-type tipo-' + estructura.tipo.toLowerCase();
+            infoFunction.textContent = estructura.funcion;
+
+            infoPanel.classList.remove('empty');
+            infoContent.classList.add('active');
+        }
+
+        // Función cerrar panel
+        function cerrarPanel() {
+            infoPanel.classList.add('empty');
+            infoContent.classList.remove('active');
+            tractos.forEach(t => {
+                t.classList.remove('highlighted');
+                t.classList.remove('selected');
+            });
+            selectedTracto = null;
+        }
+
+        // Click en tractos
+        tractos.forEach(tracto => {
+            tracto.addEventListener('click', (e) => {
+                const id = e.currentTarget.dataset.id;
+                
+                // Remover selección previa
+                tractos.forEach(t => {
+                    t.classList.remove('selected');
+                    t.classList.remove('highlighted');
+                });
+                
+                // Seleccionar actual
+                e.currentTarget.classList.add('selected');
+                selectedTracto = e.currentTarget;
+                
+                mostrarInfo(id);
+            });
+
+            // Navegación con teclado
+            tracto.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.currentTarget.click();
+                }
+            });
+        });
+
+        // Cerrar panel
+        closeBtn.addEventListener('click', cerrarPanel);
+
+        // Búsqueda
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            
+            // Mostrar/ocultar botón limpiar
+            if (query) {
+                clearBtn.classList.add('visible');
+            } else {
+                clearBtn.classList.remove('visible');
+                tractos.forEach(t => t.classList.remove('highlighted'));
+                return;
+            }
+
+            let found = false;
+            tractos.forEach(tracto => {
+                const id = tracto.dataset.id;
+                const estructura = estructuras[id];
+                
+                if (estructura && 
+                    (estructura.nombre.toLowerCase().includes(query) || 
+                     estructura.funcion.toLowerCase().includes(query) ||
+                     estructura.tipo.toLowerCase().includes(query))) {
+                    tracto.classList.add('highlighted');
+                    if (!found) {
+                        mostrarInfo(id);
+                        found = true;
+                    }
+                } else {
+                    tracto.classList.remove('highlighted');
+                }
+            });
+        });
+
+        // Limpiar búsqueda
+        clearBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            clearBtn.classList.remove('visible');
+            tractos.forEach(t => t.classList.remove('highlighted'));
+            cerrarPanel();
+        });
+
+        // Filtros
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tipo = btn.dataset.type;
+                
+                // Toggle filtro
+                if (activeFilter === tipo) {
+                    activeFilter = null;
+                    btn.classList.remove('active');
+                    tractos.forEach(t => t.classList.remove('hidden'));
+                    resetBtn.classList.remove('visible');
+                } else {
+                    // Desactivar otros
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    activeFilter = tipo;
+                    btn.classList.add('active');
+                    resetBtn.classList.add('visible');
+                    
+                    // Filtrar tractos
+                    tractos.forEach(tracto => {
+                        const id = tracto.dataset.id;
+                        const estructura = estructuras[id];
+                        
+                        if (estructura && estructura.tipo === tipo) {
+                            tracto.classList.remove('hidden');
+                        } else {
+                            tracto.classList.add('hidden');
+                        }
+                    });
+                }
+                
+                cerrarPanel();
+            });
+        });
+
+        // Resetear filtros
+        resetBtn.addEventListener('click', () => {
+            activeFilter = null;
+            filterBtns.forEach(b => b.classList.remove('active'));
+            tractos.forEach(t => t.classList.remove('hidden'));
+            resetBtn.classList.remove('visible');
+            searchInput.value = '';
+            clearBtn.classList.remove('visible');
+            cerrarPanel();
+        });
+
+        // Cerrar con Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                cerrarPanel();
+            }
+        });
+    </script>
+</body>
+</html>
